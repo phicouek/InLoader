@@ -1,0 +1,58 @@
+databaseChangeLog:
+  - changeSet:
+      id: 008-create-rule-version
+      author: inloader
+      changes:
+        - createTable:
+            tableName: rule_version
+            columns:
+              - column:
+                  name: id
+                  type: bigint
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: rule_id
+                  type: bigint
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_rv_rule
+                    references: rule(id)
+              - column:
+                  name: version_number
+                  type: integer
+                  constraints:
+                    nullable: false
+              - column:
+                  name: snapshot
+                  type: jsonb
+                  constraints:
+                    nullable: false
+              - column:
+                  name: change_type
+                  type: varchar(20)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: changed_by
+                  type: varchar(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: changed_at
+                  type: timestamp
+                  constraints:
+                    nullable: false
+        - addUniqueConstraint:
+            tableName: rule_version
+            columnNames: rule_id, version_number
+            constraintName: uq_rule_version
+        - sql:
+            sql: >
+              ALTER TABLE rule_version ADD CONSTRAINT chk_change_type
+              CHECK (change_type IN ('CREATE', 'UPDATE', 'ROLLBACK', 'DELETE'))
+      rollback:
+        - dropTable:
+            tableName: rule_version

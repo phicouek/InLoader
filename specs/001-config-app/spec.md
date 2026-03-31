@@ -211,7 +211,7 @@ correctly and warnings appear.
   product definitions with a unique product code and a human-readable name.
 - **FR-002**: System MUST allow creating, editing, and deleting parameter
   definitions with a unique parameter code, a display name, and a data type
-  (text, numeric, or date).
+  (text, numeric, date, or boolean).
 - **FR-003**: System MUST allow linking and unlinking parameters to/from
   products. A parameter can be linked to multiple products; a product can
   have multiple parameters.
@@ -300,7 +300,7 @@ correctly and warnings appear.
 - **Outcome**: The result of a matched rule. Each rule has exactly one
   outcome. Types: flat bonus/malus (amount), percentage bonus/malus
   (percentage), or elimination. Key attributes: outcome type, numeric
-  value (for bonus/malus types), currency context (for flat amounts).
+  value (for bonus/malus types).
 - **Partner**: An external partner/client that may have isolated product
   and rule configurations. Key attributes: unique partner code,
   human-readable name, active/inactive status. Products, rules, and

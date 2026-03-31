@@ -80,7 +80,7 @@ config-app-backend/
 │   │   │   └── config/             # Spring configuration classes
 │   │   └── resources/
 │   │       ├── application.yml
-│   │       ├── application-dev.yml
+│   │       ├── application-local.yml
 │   │       ├── application-prod.yml
 │   │       └── db/changelog/       # Liquibase changesets
 │   └── test/

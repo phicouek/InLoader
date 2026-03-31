@@ -1,0 +1,14 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://postgres:5432/inloader_config
+    username: inloader
+    password: ${DB_PASSWORD:inloader}
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          jwk-set-uri: http://keycloak:8180/realms/inloader/protocol/openid-connect/certs
+
+logging:
+  level:
+    com.inloader: INFO
