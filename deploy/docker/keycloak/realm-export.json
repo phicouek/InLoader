@@ -1,0 +1,81 @@
+{
+  "realm": "inloader",
+  "enabled": true,
+  "clients": [
+    {
+      "clientId": "config-app",
+      "enabled": true,
+      "publicClient": true,
+      "directAccessGrantsEnabled": true,
+      "redirectUris": [
+        "http://localhost:5173/*",
+        "http://localhost:8080/*",
+        "http://localhost/*"
+      ],
+      "webOrigins": [
+        "http://localhost:5173",
+        "http://localhost:8080",
+        "http://localhost"
+      ],
+      "defaultClientScopes": [
+        "openid",
+        "profile",
+        "email",
+        "roles"
+      ],
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false
+    }
+  ],
+  "roles": {
+    "realm": [
+      {
+        "name": "admin",
+        "description": "Full configuration access"
+      },
+      {
+        "name": "configurator",
+        "description": "Read/write configuration"
+      }
+    ]
+  },
+  "users": [
+    {
+      "username": "admin",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "admin@inloader.com",
+      "firstName": "Admin",
+      "lastName": "User",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "admin",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "admin",
+        "configurator"
+      ]
+    },
+    {
+      "username": "configurator",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "configurator@inloader.com",
+      "firstName": "Config",
+      "lastName": "User",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "configurator",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "configurator"
+      ]
+    }
+  ]
+}

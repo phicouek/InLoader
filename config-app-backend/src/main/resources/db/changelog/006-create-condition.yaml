@@ -1,0 +1,88 @@
+databaseChangeLog:
+  - changeSet:
+      id: 006-create-condition
+      author: inloader
+      changes:
+        - createTable:
+            tableName: condition
+            columns:
+              - column:
+                  name: id
+                  type: bigint
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: rule_id
+                  type: bigint
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_condition_rule
+                    references: rule(id)
+              - column:
+                  name: parameter_id
+                  type: bigint
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_condition_parameter
+                    references: parameter(id)
+              - column:
+                  name: condition_type
+                  type: varchar(20)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: exact_value
+                  type: varchar(500)
+                  constraints:
+                    nullable: true
+              - column:
+                  name: range_min
+                  type: varchar(500)
+                  constraints:
+                    nullable: true
+              - column:
+                  name: range_max
+                  type: varchar(500)
+                  constraints:
+                    nullable: true
+              - column:
+                  name: range_min_inclusive
+                  type: boolean
+                  defaultValueBoolean: true
+                  constraints:
+                    nullable: true
+              - column:
+                  name: range_max_inclusive
+                  type: boolean
+                  defaultValueBoolean: true
+                  constraints:
+                    nullable: true
+              - column:
+                  name: value_list
+                  type: jsonb
+                  constraints:
+                    nullable: true
+              - column:
+                  name: boolean_value
+                  type: boolean
+                  constraints:
+                    nullable: true
+        - sql:
+            sql: >
+              ALTER TABLE condition ADD CONSTRAINT chk_condition_type
+              CHECK (condition_type IN ('EXACT', 'RANGE', 'VALUE_LIST', 'BOOLEAN'))
+        - createIndex:
+            tableName: condition
+            indexName: idx_condition_rule_id
+            columns:
+              - column: { name: rule_id }
+        - createIndex:
+            tableName: condition
+            indexName: idx_condition_parameter_id
+            columns:
+              - column: { name: parameter_id }
+      rollback:
+        - dropTable:
+            tableName: condition

@@ -1,0 +1,75 @@
+databaseChangeLog:
+  - changeSet:
+      id: 003-create-product
+      author: inloader
+      changes:
+        - createTable:
+            tableName: product
+            columns:
+              - column:
+                  name: id
+                  type: bigint
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: product_code
+                  type: varchar(50)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: name
+                  type: varchar(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: active
+                  type: boolean
+                  defaultValueBoolean: true
+                  constraints:
+                    nullable: false
+              - column:
+                  name: partner_id
+                  type: bigint
+                  constraints:
+                    nullable: true
+                    foreignKeyName: fk_product_partner
+                    references: partner(id)
+              - column:
+                  name: created_at
+                  type: timestamp
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: timestamp
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_by
+                  type: varchar(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_by
+                  type: varchar(255)
+                  constraints:
+                    nullable: false
+        - addUniqueConstraint:
+            tableName: product
+            columnNames: product_code, partner_id
+            constraintName: uq_product_code_partner
+        - createIndex:
+            tableName: product
+            indexName: idx_product_partner_id
+            columns:
+              - column:
+                  name: partner_id
+        - sql:
+            sql: >
+              CREATE UNIQUE INDEX idx_product_code_global
+              ON product (product_code) WHERE partner_id IS NULL
+      rollback:
+        - dropTable:
+            tableName: product

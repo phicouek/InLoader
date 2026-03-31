@@ -1,0 +1,40 @@
+databaseChangeLog:
+  - changeSet:
+      id: 007-create-outcome
+      author: inloader
+      changes:
+        - createTable:
+            tableName: outcome
+            columns:
+              - column:
+                  name: id
+                  type: bigint
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: rule_id
+                  type: bigint
+                  constraints:
+                    nullable: false
+                    unique: true
+                    foreignKeyName: fk_outcome_rule
+                    references: rule(id)
+              - column:
+                  name: outcome_type
+                  type: varchar(20)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: value
+                  type: numeric(19,4)
+                  constraints:
+                    nullable: true
+        - sql:
+            sql: >
+              ALTER TABLE outcome ADD CONSTRAINT chk_outcome_type
+              CHECK (outcome_type IN ('FLAT', 'PERCENTAGE', 'ELIMINATION'))
+      rollback:
+        - dropTable:
+            tableName: outcome

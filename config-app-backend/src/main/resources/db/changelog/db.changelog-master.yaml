@@ -1,0 +1,17 @@
+databaseChangeLog:
+  - include:
+      file: db/changelog/001-create-partner.yaml
+  - include:
+      file: db/changelog/002-create-parameter.yaml
+  - include:
+      file: db/changelog/003-create-product.yaml
+  - include:
+      file: db/changelog/004-create-product-parameter.yaml
+  - include:
+      file: db/changelog/005-create-rule.yaml
+  - include:
+      file: db/changelog/006-create-condition.yaml
+  - include:
+      file: db/changelog/007-create-outcome.yaml
+  - include:
+      file: db/changelog/008-create-rule-version.yaml

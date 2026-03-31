@@ -1,0 +1,42 @@
+# Java / Maven
+config-app-backend/target/
+*.class
+*.jar
+*.war
+*.ear
+
+# Node.js
+config-app-frontend/node_modules/
+config-app-frontend/dist/
+config-app-frontend/.vite/
+
+# IDE
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/settings.json
+
+# OS
+.DS_Store
+Thumbs.db
+*.tmp
+*.swp
+
+# Environment
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+
+# Build outputs
+build/
+
+# Coverage
+config-app-backend/target/site/
+config-app-frontend/coverage/
+
+# Docker
+docker-compose.override.yml

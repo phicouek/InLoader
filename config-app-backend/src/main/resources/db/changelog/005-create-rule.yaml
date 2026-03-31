@@ -1,0 +1,97 @@
+databaseChangeLog:
+  - changeSet:
+      id: 005-create-rule
+      author: inloader
+      changes:
+        - createTable:
+            tableName: rule
+            columns:
+              - column:
+                  name: id
+                  type: bigint
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: product_id
+                  type: bigint
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_rule_product
+                    references: product(id)
+              - column:
+                  name: name
+                  type: varchar(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: priority
+                  type: integer
+                  constraints:
+                    nullable: false
+              - column:
+                  name: active
+                  type: boolean
+                  defaultValueBoolean: true
+                  constraints:
+                    nullable: false
+              - column:
+                  name: effective_from
+                  type: date
+                  constraints:
+                    nullable: true
+              - column:
+                  name: partner_id
+                  type: bigint
+                  constraints:
+                    nullable: true
+                    foreignKeyName: fk_rule_partner
+                    references: partner(id)
+              - column:
+                  name: version
+                  type: integer
+                  defaultValueNumeric: 1
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: timestamp
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: timestamp
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_by
+                  type: varchar(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_by
+                  type: varchar(255)
+                  constraints:
+                    nullable: false
+        - createIndex:
+            tableName: rule
+            indexName: idx_rule_product_priority
+            columns:
+              - column: { name: product_id }
+              - column: { name: priority }
+        - createIndex:
+            tableName: rule
+            indexName: idx_rule_partner_id
+            columns:
+              - column: { name: partner_id }
+        - createIndex:
+            tableName: rule
+            indexName: idx_rule_product_active_effective
+            columns:
+              - column: { name: product_id }
+              - column: { name: active }
+              - column: { name: effective_from }
+      rollback:
+        - dropTable:
+            tableName: rule

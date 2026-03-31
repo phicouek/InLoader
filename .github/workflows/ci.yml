@@ -1,0 +1,164 @@
+name: CI/CD Pipeline
+
+on:
+  push:
+    branches: [main, '**']
+  pull_request:
+    branches: [main]
+
+env:
+  JAVA_VERSION: '21'
+  NODE_VERSION: '20'
+
+jobs:
+  # Stage 1: Compilation + Static Analysis
+  compile-and-analyze:
+    name: Compile & Static Analysis
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          java-version: ${{ env.JAVA_VERSION }}
+          distribution: temurin
+          cache: maven
+      - name: Compile & Checkstyle & SpotBugs
+        working-directory: config-app-backend
+        run: mvn compile checkstyle:check spotbugs:check -q
+
+  # Stage 2: Unit Tests with 80% Coverage Gate
+  unit-tests:
+    name: Unit Tests (80% Coverage Gate)
+    runs-on: ubuntu-latest
+    needs: compile-and-analyze
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          java-version: ${{ env.JAVA_VERSION }}
+          distribution: temurin
+          cache: maven
+      - name: Run unit tests with JaCoCo
+        working-directory: config-app-backend
+        run: mvn test jacoco:check -q
+      - name: Upload coverage report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: jacoco-report
+          path: config-app-backend/target/site/jacoco/
+
+  # Stage 3: Integration + E2E Tests
+  integration-tests:
+    name: Integration & E2E Tests
+    runs-on: ubuntu-latest
+    needs: unit-tests
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          java-version: ${{ env.JAVA_VERSION }}
+          distribution: temurin
+          cache: maven
+      - name: Run integration tests (Testcontainers)
+        working-directory: config-app-backend
+        run: mvn verify -DskipUnitTests=true -q
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: config-app-frontend/package-lock.json
+      - name: Install frontend dependencies
+        working-directory: config-app-frontend
+        run: npm ci
+      - name: Run frontend unit tests
+        working-directory: config-app-frontend
+        run: npm test
+      - name: Install Playwright browsers
+        working-directory: config-app-frontend
+        run: npx playwright install --with-deps chromium
+      - name: Run Playwright E2E tests
+        working-directory: config-app-frontend
+        run: npx playwright test
+
+  # Stage 4: Security Scans (OWASP + Trivy)
+  security-scans:
+    name: Security Scans
+    runs-on: ubuntu-latest
+    needs: compile-and-analyze
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          java-version: ${{ env.JAVA_VERSION }}
+          distribution: temurin
+          cache: maven
+      - name: OWASP Dependency Check
+        working-directory: config-app-backend
+        run: mvn dependency-check:check -q
+      - name: Build backend Docker image for scan
+        run: docker build -t inloader/config-backend:scan config-app-backend/
+      - name: Run Trivy vulnerability scan (backend)
+        uses: aquasecurity/trivy-action@master
+        with:
+          image-ref: inloader/config-backend:scan
+          exit-code: '1'
+          severity: CRITICAL,HIGH
+
+  # Stage 5: Liquibase Migration Validation
+  liquibase-validation:
+    name: Liquibase Migration Validation
+    runs-on: ubuntu-latest
+    needs: compile-and-analyze
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: inloader_config_test
+          POSTGRES_USER: inloader
+          POSTGRES_PASSWORD: inloader
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U inloader -d inloader_config_test"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          java-version: ${{ env.JAVA_VERSION }}
+          distribution: temurin
+          cache: maven
+      - name: Validate Liquibase migrations
+        working-directory: config-app-backend
+        run: |
+          mvn liquibase:update \
+            -Dliquibase.url=jdbc:postgresql://localhost:5432/inloader_config_test \
+            -Dliquibase.username=inloader \
+            -Dliquibase.password=inloader \
+            -Dliquibase.changeLogFile=src/main/resources/db/changelog/db.changelog-master.yaml
+          mvn liquibase:rollback -Dliquibase.rollbackCount=1 \
+            -Dliquibase.url=jdbc:postgresql://localhost:5432/inloader_config_test \
+            -Dliquibase.username=inloader \
+            -Dliquibase.password=inloader \
+            -Dliquibase.changeLogFile=src/main/resources/db/changelog/db.changelog-master.yaml
+
+  # Stage 6: Docker Image Build
+  docker-build:
+    name: Docker Image Build
+    runs-on: ubuntu-latest
+    needs: [integration-tests, security-scans, liquibase-validation]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build backend Docker image
+        run: docker build -t inloader/config-backend:${{ github.sha }} config-app-backend/
+      - name: Build frontend Docker image
+        run: docker build -t inloader/config-frontend:${{ github.sha }} config-app-frontend/

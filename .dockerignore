@@ -1,0 +1,33 @@
+# VCS
+.git/
+.gitignore
+
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# Build artifacts
+config-app-backend/target/
+config-app-frontend/node_modules/
+config-app-frontend/dist/
+config-app-frontend/coverage/
+
+# Deploy
+deploy/
+
+# Docker
+docker-compose*.yml
+
+# Docs (keep README for context but ignore others)
+docs/
+
+# Logs
+*.log
+
+# Environment
+.env*
+
+# OS
+.DS_Store
+Thumbs.db

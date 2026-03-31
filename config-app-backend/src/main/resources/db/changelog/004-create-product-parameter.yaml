@@ -1,0 +1,42 @@
+databaseChangeLog:
+  - changeSet:
+      id: 004-create-product-parameter
+      author: inloader
+      changes:
+        - createTable:
+            tableName: product_parameter
+            columns:
+              - column:
+                  name: id
+                  type: bigint
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: product_id
+                  type: bigint
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_pp_product
+                    references: product(id)
+              - column:
+                  name: parameter_id
+                  type: bigint
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_pp_parameter
+                    references: parameter(id)
+              - column:
+                  name: display_order
+                  type: integer
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+        - addUniqueConstraint:
+            tableName: product_parameter
+            columnNames: product_id, parameter_id
+            constraintName: uq_product_parameter
+      rollback:
+        - dropTable:
+            tableName: product_parameter
