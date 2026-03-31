@@ -1,19 +1,21 @@
 <!--
   Sync Impact Report
   ==================
-  Version change: 0.0.0 → 1.0.0 (MAJOR — initial ratification)
-  Modified principles: N/A (initial version)
-  Added sections:
-    - Core Principles (9 principles)
-    - Architecture & Technology Stack
-    - Development Workflow & Quality Gates
-    - Governance
-  Removed sections: N/A
+  Version change: 1.0.0 → 1.1.0 (MINOR — concrete SLA target added to Principle III)
+  Modified principles:
+    - III. Performance & Horizontal Scalability:
+        vague "response time targets MUST be defined" →
+        explicit "MUST respond in under 300 ms (p95) under normal operating load"
+  Added sections: none
+  Removed sections: none
   Templates requiring updates:
-    - .specify/templates/plan-template.md ✅ no update needed (generic)
-    - .specify/templates/spec-template.md ✅ no update needed (generic)
-    - .specify/templates/tasks-template.md ✅ no update needed (generic)
-  Follow-up TODOs: none
+    - .specify/templates/plan-template.md ✅ updated constraints example to <300ms p95
+    - .specify/templates/spec-template.md ✅ no update needed (no performance references)
+    - .specify/templates/tasks-template.md ✅ no update needed (generic performance task type unchanged)
+  Follow-up TODOs:
+    - Add load/performance test suite targeting the 300ms SLA to the quoting API CI pipeline
+    - Define per-endpoint breakdown (e.g., simple quote <150ms, complex quote <300ms) in a
+      follow-on amendment once the quoting API is designed
 -->
 
 # InLoader Constitution
@@ -53,22 +55,27 @@ verified and regressions are caught immediately.
 
 ### III. Performance & Horizontal Scalability
 
-The main quoting API MUST be designed for short response times as
-the primary non-functional requirement:
+The main quoting API MUST respond in under 300 ms (p95) under
+normal operating load, as the primary non-functional requirement:
 
-- API response time targets MUST be defined per endpoint and
-  monitored continuously
+- The main quoting API MUST respond in under 300 ms at the 95th
+  percentile under normal operating load; this target is
+  NON-NEGOTIABLE and takes precedence over feature scope
+- API response time MUST be measured and reported per endpoint
+  and monitored continuously in all environments
 - The quoting API MUST support horizontal scaling — adding
   instances MUST linearly increase throughput
 - Stateless design is REQUIRED for the quoting API; session state
   MUST NOT be stored in application memory
-- Caching strategies MUST be documented and justified
-- Load and performance tests MUST be part of the CI/CD pipeline
-  for the quoting API module
+- Caching strategies MUST be documented, justified, and evaluated
+  against the 300 ms SLA budget
+- Load and performance tests asserting the 300 ms p95 target MUST
+  be part of the CI/CD pipeline for the quoting API module
 
 **Rationale**: External systems depend on quoting API latency for
-their own SLAs. Horizontal scalability ensures the system handles
-traffic spikes without architectural changes.
+their own SLAs. The 300 ms p95 ceiling is the agreed upper bound
+for synchronous quoting calls. Horizontal scalability ensures the
+system handles traffic spikes without architectural changes.
 
 ### IV. Containerized & Environment-Agnostic Deployment
 
@@ -234,4 +241,4 @@ practices, guidelines, or ad-hoc conventions.
      - PATCH: clarification, wording, or non-semantic change
 - Compliance reviews MUST be conducted at least quarterly
 
-**Version**: 1.0.0 | **Ratified**: 2026-03-31 | **Last Amended**: 2026-03-31
+**Version**: 1.1.0 | **Ratified**: 2026-03-31 | **Last Amended**: 2026-03-31
