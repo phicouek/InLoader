@@ -1,0 +1,988 @@
+openapi: 3.0.3
+info:
+  title: InLoader Configuration API
+  description: |
+    REST API for managing insurance quoting configuration: products, parameters,
+    rules (with conditions and outcomes), partners, and rule version history.
+    Multi-tenant with global fallback.
+  version: 1.0.0
+  contact:
+    name: InLoader Team
+
+servers:
+  - url: /api/v1
+    description: Configuration API base path
+
+security:
+  - bearerAuth: []
+
+tags:
+  - name: Partners
+    description: Partner (tenant) management
+  - name: Products
+    description: Insurance product management
+  - name: Parameters
+    description: Quoting parameter management
+  - name: Product Parameters
+    description: Product-parameter linking
+  - name: Rules
+    description: Rule management (conditions + outcomes)
+  - name: Rule Versions
+    description: Rule version history and rollback
+
+paths:
+  # ── Partners ──────────────────────────────────────────
+  /partners:
+    get:
+      tags: [Partners]
+      summary: List all partners
+      operationId: listPartners
+      parameters:
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/SizeParam'
+        - name: active
+          in: query
+          schema:
+            type: boolean
+      responses:
+        '200':
+          description: Paginated list of partners
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PagedPartners'
+    post:
+      tags: [Partners]
+      summary: Create a new partner
+      operationId: createPartner
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PartnerRequest'
+      responses:
+        '201':
+          description: Partner created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Partner'
+        '409':
+          description: Partner code already exists
+
+  /partners/{partnerId}:
+    get:
+      tags: [Partners]
+      summary: Get partner by ID
+      operationId: getPartner
+      parameters:
+        - $ref: '#/components/parameters/PartnerIdParam'
+      responses:
+        '200':
+          description: Partner details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Partner'
+        '404':
+          description: Partner not found
+    put:
+      tags: [Partners]
+      summary: Update a partner
+      operationId: updatePartner
+      parameters:
+        - $ref: '#/components/parameters/PartnerIdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PartnerRequest'
+      responses:
+        '200':
+          description: Partner updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Partner'
+
+  # ── Products ──────────────────────────────────────────
+  /products:
+    get:
+      tags: [Products]
+      summary: List products (optionally filtered by partner)
+      operationId: listProducts
+      parameters:
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/SizeParam'
+        - name: partnerId
+          in: query
+          schema:
+            type: integer
+            format: int64
+          description: Filter by partner ID (omit for global products)
+        - name: active
+          in: query
+          schema:
+            type: boolean
+      responses:
+        '200':
+          description: Paginated list of products
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PagedProducts'
+    post:
+      tags: [Products]
+      summary: Create a new product
+      operationId: createProduct
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductRequest'
+      responses:
+        '201':
+          description: Product created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Product'
+        '409':
+          description: Product code already exists in scope
+
+  /products/{productId}:
+    get:
+      tags: [Products]
+      summary: Get product by ID
+      operationId: getProduct
+      parameters:
+        - $ref: '#/components/parameters/ProductIdParam'
+      responses:
+        '200':
+          description: Product details with linked parameters
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductDetail'
+        '404':
+          description: Product not found
+    put:
+      tags: [Products]
+      summary: Update a product
+      operationId: updateProduct
+      parameters:
+        - $ref: '#/components/parameters/ProductIdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductRequest'
+      responses:
+        '200':
+          description: Product updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Product'
+    delete:
+      tags: [Products]
+      summary: Delete a product (requires confirmation if rules exist)
+      operationId: deleteProduct
+      parameters:
+        - $ref: '#/components/parameters/ProductIdParam'
+        - name: cascade
+          in: query
+          schema:
+            type: boolean
+            default: false
+          description: If true, delete associated rules and outcomes
+      responses:
+        '204':
+          description: Product deleted
+        '409':
+          description: Product has active rules (set cascade=true to force)
+
+  # ── Parameters ────────────────────────────────────────
+  /parameters:
+    get:
+      tags: [Parameters]
+      summary: List all parameters
+      operationId: listParameters
+      parameters:
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/SizeParam'
+        - name: dataType
+          in: query
+          schema:
+            $ref: '#/components/schemas/DataType'
+      responses:
+        '200':
+          description: Paginated list of parameters
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PagedParameters'
+    post:
+      tags: [Parameters]
+      summary: Create a new parameter
+      operationId: createParameter
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ParameterRequest'
+      responses:
+        '201':
+          description: Parameter created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Parameter'
+        '409':
+          description: Parameter code already exists
+
+  /parameters/{parameterId}:
+    get:
+      tags: [Parameters]
+      summary: Get parameter by ID
+      operationId: getParameter
+      parameters:
+        - $ref: '#/components/parameters/ParameterIdParam'
+      responses:
+        '200':
+          description: Parameter details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Parameter'
+    put:
+      tags: [Parameters]
+      summary: Update a parameter
+      operationId: updateParameter
+      parameters:
+        - $ref: '#/components/parameters/ParameterIdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ParameterRequest'
+      responses:
+        '200':
+          description: Parameter updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Parameter'
+        '409':
+          description: Cannot change data type — parameter is used in rule conditions
+
+  # ── Product Parameters ────────────────────────────────
+  /products/{productId}/parameters:
+    get:
+      tags: [Product Parameters]
+      summary: List parameters linked to a product
+      operationId: listProductParameters
+      parameters:
+        - $ref: '#/components/parameters/ProductIdParam'
+      responses:
+        '200':
+          description: List of linked parameters
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Parameter'
+    post:
+      tags: [Product Parameters]
+      summary: Link a parameter to a product
+      operationId: linkParameter
+      parameters:
+        - $ref: '#/components/parameters/ProductIdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LinkParameterRequest'
+      responses:
+        '201':
+          description: Parameter linked
+        '409':
+          description: Parameter already linked
+
+  /products/{productId}/parameters/{parameterId}:
+    delete:
+      tags: [Product Parameters]
+      summary: Unlink a parameter from a product
+      operationId: unlinkParameter
+      parameters:
+        - $ref: '#/components/parameters/ProductIdParam'
+        - $ref: '#/components/parameters/ParameterIdParam'
+      responses:
+        '204':
+          description: Parameter unlinked
+        '409':
+          description: Parameter is referenced by active rules
+
+  # ── Rules ─────────────────────────────────────────────
+  /products/{productId}/rules:
+    get:
+      tags: [Rules]
+      summary: List rules for a product (with conditions and outcomes summary)
+      operationId: listRules
+      parameters:
+        - $ref: '#/components/parameters/ProductIdParam'
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/SizeParam'
+        - name: partnerId
+          in: query
+          schema:
+            type: integer
+            format: int64
+          description: Filter by partner (omit for global rules)
+        - name: active
+          in: query
+          schema:
+            type: boolean
+      responses:
+        '200':
+          description: Paginated list of rules with overview
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PagedRules'
+    post:
+      tags: [Rules]
+      summary: Create a new rule for a product
+      operationId: createRule
+      parameters:
+        - $ref: '#/components/parameters/ProductIdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RuleRequest'
+      responses:
+        '201':
+          description: Rule created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RuleDetail'
+
+  /products/{productId}/rules/{ruleId}:
+    get:
+      tags: [Rules]
+      summary: Get rule detail (with all conditions and outcome)
+      operationId: getRule
+      parameters:
+        - $ref: '#/components/parameters/ProductIdParam'
+        - $ref: '#/components/parameters/RuleIdParam'
+      responses:
+        '200':
+          description: Full rule detail
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RuleDetail'
+    put:
+      tags: [Rules]
+      summary: Update a rule (creates a new version snapshot)
+      operationId: updateRule
+      parameters:
+        - $ref: '#/components/parameters/ProductIdParam'
+        - $ref: '#/components/parameters/RuleIdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RuleRequest'
+      responses:
+        '200':
+          description: Rule updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RuleDetail'
+    delete:
+      tags: [Rules]
+      summary: Delete a rule (soft-delete with version snapshot)
+      operationId: deleteRule
+      parameters:
+        - $ref: '#/components/parameters/ProductIdParam'
+        - $ref: '#/components/parameters/RuleIdParam'
+      responses:
+        '204':
+          description: Rule deleted
+
+  # ── Rule Overview ─────────────────────────────────────
+  /products/{productId}/rules/overview:
+    get:
+      tags: [Rules]
+      summary: Get consolidated rule overview with validation warnings
+      operationId: getRuleOverview
+      parameters:
+        - $ref: '#/components/parameters/ProductIdParam'
+        - name: partnerId
+          in: query
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Rule overview with warnings
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RuleOverview'
+
+  # ── Rule Versions ─────────────────────────────────────
+  /products/{productId}/rules/{ruleId}/versions:
+    get:
+      tags: [Rule Versions]
+      summary: List version history for a rule
+      operationId: listRuleVersions
+      parameters:
+        - $ref: '#/components/parameters/ProductIdParam'
+        - $ref: '#/components/parameters/RuleIdParam'
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/SizeParam'
+      responses:
+        '200':
+          description: Paginated version history
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PagedRuleVersions'
+
+  /products/{productId}/rules/{ruleId}/versions/{versionNumber}/rollback:
+    post:
+      tags: [Rule Versions]
+      summary: Roll back a rule to a specific version
+      operationId: rollbackRule
+      parameters:
+        - $ref: '#/components/parameters/ProductIdParam'
+        - $ref: '#/components/parameters/RuleIdParam'
+        - name: versionNumber
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Rule rolled back (new version created)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RuleDetail'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    PageParam:
+      name: page
+      in: query
+      schema:
+        type: integer
+        default: 0
+        minimum: 0
+    SizeParam:
+      name: size
+      in: query
+      schema:
+        type: integer
+        default: 20
+        minimum: 1
+        maximum: 100
+    PartnerIdParam:
+      name: partnerId
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
+    ProductIdParam:
+      name: productId
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
+    ParameterIdParam:
+      name: parameterId
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
+    RuleIdParam:
+      name: ruleId
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
+
+  schemas:
+    # ── Enums ───────────────────────────────────────────
+    DataType:
+      type: string
+      enum: [TEXT, NUMERIC, DATE, BOOLEAN]
+
+    ConditionType:
+      type: string
+      enum: [EXACT, RANGE, VALUE_LIST, BOOLEAN]
+
+    OutcomeType:
+      type: string
+      enum: [FLAT, PERCENTAGE, ELIMINATION]
+
+    ChangeType:
+      type: string
+      enum: [CREATE, UPDATE, ROLLBACK, DELETE]
+
+    # ── Partner ─────────────────────────────────────────
+    PartnerRequest:
+      type: object
+      required: [partnerCode, name]
+      properties:
+        partnerCode:
+          type: string
+          maxLength: 50
+        name:
+          type: string
+          maxLength: 255
+        active:
+          type: boolean
+          default: true
+
+    Partner:
+      allOf:
+        - $ref: '#/components/schemas/PartnerRequest'
+        - type: object
+          properties:
+            id:
+              type: integer
+              format: int64
+            createdAt:
+              type: string
+              format: date-time
+            updatedAt:
+              type: string
+              format: date-time
+
+    PagedPartners:
+      $ref: '#/components/schemas/Page'
+      description: Page of Partner objects
+
+    # ── Product ─────────────────────────────────────────
+    ProductRequest:
+      type: object
+      required: [productCode, name]
+      properties:
+        productCode:
+          type: string
+          maxLength: 50
+        name:
+          type: string
+          maxLength: 255
+        active:
+          type: boolean
+          default: true
+        partnerId:
+          type: integer
+          format: int64
+          nullable: true
+          description: "null = global product"
+
+    Product:
+      allOf:
+        - $ref: '#/components/schemas/ProductRequest'
+        - type: object
+          properties:
+            id:
+              type: integer
+              format: int64
+            createdAt:
+              type: string
+              format: date-time
+            updatedAt:
+              type: string
+              format: date-time
+
+    ProductDetail:
+      allOf:
+        - $ref: '#/components/schemas/Product'
+        - type: object
+          properties:
+            parameters:
+              type: array
+              items:
+                $ref: '#/components/schemas/Parameter'
+            ruleCount:
+              type: integer
+
+    PagedProducts:
+      $ref: '#/components/schemas/Page'
+
+    # ── Parameter ───────────────────────────────────────
+    ParameterRequest:
+      type: object
+      required: [parameterCode, displayName, dataType]
+      properties:
+        parameterCode:
+          type: string
+          maxLength: 50
+        displayName:
+          type: string
+          maxLength: 255
+        dataType:
+          $ref: '#/components/schemas/DataType'
+
+    Parameter:
+      allOf:
+        - $ref: '#/components/schemas/ParameterRequest'
+        - type: object
+          properties:
+            id:
+              type: integer
+              format: int64
+            createdAt:
+              type: string
+              format: date-time
+            updatedAt:
+              type: string
+              format: date-time
+
+    PagedParameters:
+      $ref: '#/components/schemas/Page'
+
+    LinkParameterRequest:
+      type: object
+      required: [parameterId]
+      properties:
+        parameterId:
+          type: integer
+          format: int64
+        displayOrder:
+          type: integer
+          default: 0
+
+    # ── Rule ────────────────────────────────────────────
+    RuleRequest:
+      type: object
+      required: [name, priority]
+      properties:
+        name:
+          type: string
+          maxLength: 255
+        priority:
+          type: integer
+        active:
+          type: boolean
+          default: true
+        effectiveFrom:
+          type: string
+          format: date
+          nullable: true
+        partnerId:
+          type: integer
+          format: int64
+          nullable: true
+        conditions:
+          type: array
+          items:
+            $ref: '#/components/schemas/ConditionRequest'
+        outcome:
+          $ref: '#/components/schemas/OutcomeRequest'
+
+    ConditionRequest:
+      type: object
+      required: [parameterId, conditionType]
+      properties:
+        parameterId:
+          type: integer
+          format: int64
+        conditionType:
+          $ref: '#/components/schemas/ConditionType'
+        exactValue:
+          type: string
+          nullable: true
+        rangeMin:
+          type: string
+          nullable: true
+        rangeMax:
+          type: string
+          nullable: true
+        rangeMinInclusive:
+          type: boolean
+          default: true
+        rangeMaxInclusive:
+          type: boolean
+          default: true
+        valueList:
+          type: array
+          items:
+            type: string
+          nullable: true
+        booleanValue:
+          type: boolean
+          nullable: true
+
+    OutcomeRequest:
+      type: object
+      required: [outcomeType]
+      properties:
+        outcomeType:
+          $ref: '#/components/schemas/OutcomeType'
+        value:
+          type: number
+          format: double
+          nullable: true
+          description: "Amount for FLAT, percentage for PERCENTAGE, null for ELIMINATION"
+
+    RuleDetail:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        productId:
+          type: integer
+          format: int64
+        name:
+          type: string
+        priority:
+          type: integer
+        active:
+          type: boolean
+        effectiveFrom:
+          type: string
+          format: date
+          nullable: true
+        partnerId:
+          type: integer
+          format: int64
+          nullable: true
+        version:
+          type: integer
+        conditions:
+          type: array
+          items:
+            $ref: '#/components/schemas/Condition'
+        outcome:
+          $ref: '#/components/schemas/Outcome'
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    Condition:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        parameterId:
+          type: integer
+          format: int64
+        parameterCode:
+          type: string
+        parameterDisplayName:
+          type: string
+        conditionType:
+          $ref: '#/components/schemas/ConditionType'
+        exactValue:
+          type: string
+          nullable: true
+        rangeMin:
+          type: string
+          nullable: true
+        rangeMax:
+          type: string
+          nullable: true
+        rangeMinInclusive:
+          type: boolean
+        rangeMaxInclusive:
+          type: boolean
+        valueList:
+          type: array
+          items:
+            type: string
+          nullable: true
+        booleanValue:
+          type: boolean
+          nullable: true
+
+    Outcome:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        outcomeType:
+          $ref: '#/components/schemas/OutcomeType'
+        value:
+          type: number
+          format: double
+          nullable: true
+
+    PagedRules:
+      $ref: '#/components/schemas/Page'
+
+    # ── Rule Overview ───────────────────────────────────
+    RuleOverview:
+      type: object
+      properties:
+        productId:
+          type: integer
+          format: int64
+        productCode:
+          type: string
+        totalRules:
+          type: integer
+        activeRules:
+          type: integer
+        rules:
+          type: array
+          items:
+            $ref: '#/components/schemas/RuleOverviewItem'
+        warnings:
+          type: array
+          items:
+            $ref: '#/components/schemas/RuleWarning'
+
+    RuleOverviewItem:
+      type: object
+      properties:
+        ruleId:
+          type: integer
+          format: int64
+        name:
+          type: string
+        priority:
+          type: integer
+        active:
+          type: boolean
+        effectiveFrom:
+          type: string
+          format: date
+          nullable: true
+        conditionsSummary:
+          type: string
+          description: "Human-readable summary, e.g., 'DRIVER_AGE 18-25 AND VEHICLE_TYPE in [Sedan, SUV]'"
+        outcomeType:
+          $ref: '#/components/schemas/OutcomeType'
+        outcomeValue:
+          type: number
+          format: double
+          nullable: true
+        hasOutcome:
+          type: boolean
+        isElimination:
+          type: boolean
+
+    RuleWarning:
+      type: object
+      properties:
+        type:
+          type: string
+          enum: [OVERLAP, MISSING_OUTCOME, DUPLICATE_PRIORITY]
+        severity:
+          type: string
+          enum: [WARNING, INFO]
+        message:
+          type: string
+        affectedRuleIds:
+          type: array
+          items:
+            type: integer
+            format: int64
+
+    # ── Rule Versions ───────────────────────────────────
+    RuleVersion:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        ruleId:
+          type: integer
+          format: int64
+        versionNumber:
+          type: integer
+        changeType:
+          $ref: '#/components/schemas/ChangeType'
+        changedBy:
+          type: string
+        changedAt:
+          type: string
+          format: date-time
+        snapshot:
+          type: object
+          description: Complete rule state at this version
+
+    PagedRuleVersions:
+      $ref: '#/components/schemas/Page'
+
+    # ── Pagination ──────────────────────────────────────
+    Page:
+      type: object
+      properties:
+        content:
+          type: array
+          items: {}
+        totalElements:
+          type: integer
+          format: int64
+        totalPages:
+          type: integer
+        size:
+          type: integer
+        number:
+          type: integer
+        first:
+          type: boolean
+        last:
+          type: boolean
+
+    # ── Error ───────────────────────────────────────────
+    ApiError:
+      type: object
+      properties:
+        status:
+          type: integer
+        error:
+          type: string
+        message:
+          type: string
+        timestamp:
+          type: string
+          format: date-time
+        path:
+          type: string
+        validationErrors:
+          type: array
+          items:
+            type: object
+            properties:
+              field:
+                type: string
+              message:
+                type: string
